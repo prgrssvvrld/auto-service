@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: automaster-db
+    environment:
+      POSTGRES_DB: AutoMasterDB
+      POSTGRES_USER: automaster
+      POSTGRES_PASSWORD: automaster
+    ports:
+      - "5432:5432"
+    volumes:
+      - automaster_pgdata:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automaster -d AutoMasterDB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: automaster-app
+    environment:
+      DATABASE_URL: postgresql+psycopg://automaster:automaster@db:5432/AutoMasterDB
+      SECRET_KEY: change-me-in-production
+      SHIFT_MINUTES: "480"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  automaster_pgdata:

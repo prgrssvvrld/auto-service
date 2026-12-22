@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Очередь на распределение{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Распределение заказов</span>
+    <h1>Очередь на распределение</h1>
+    <p class="muted">Назначьте нераспределённые заказы свободным мастерам на выбранную дату. Загрузка мастеров учитывает фактическое время выполненных работ и норматив активных заказов.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin">← На панель</a>
+</div>
+
+<section class="card">
+  <form method="get" action="/admin/queue" class="inline-search">
+    <label class="field">
+      <span>Дата распределения</span>
+      <input type="date" name="day" value="{{ day.isoformat() }}">
+    </label>
+    <button class="btn btn-primary" type="submit">Показать загрузку</button>
+    <span class="muted small">Смена: {{ shift_minutes }} мин · заказов в очереди: {{ queue|length }}</span>
+  </form>
+</section>
+
+<section class="card section-gap">
+  <h2>Мастера на {{ day.strftime('%d.%m.%Y') }}</h2>
+  {% if masters %}
+    <div class="master-grid">
+      {% for m in masters %}
+        {% set pct = [100, (m.minutes / shift_minutes * 100)|round|int]|min if shift_minutes else 0 %}
+        <div class="master-card {{ '' if m.free else 'master-busy' }}">
+          <div class="load-row">
+            <strong>{{ m.user.full_name }}</strong>
+            <span class="badge {{ 'badge-free' if m.free else 'badge-busy' }}">{{ 'Свободен' if m.free else 'Занят' }}</span>
+          </div>
+          <div class="bar"><span class="{{ 'bar-warn' if not m.free else '' }}" style="width: {{ pct }}%"></span></div>
+          <small class="muted">{{ m.minutes }} / {{ shift_minutes }} мин загрузки</small>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Активных мастеров нет. Создайте сотрудника с ролью «Мастер» в разделе «Персонал».</p>
+  {% endif %}
+  {% if not free_exists %}
+    <div class="alert alert-warning section-gap" role="alert">
+      <strong>Свободных мастеров на {{ day.strftime('%d.%m.%Y') }} нет.</strong>
+      Заказы остаются в очереди. Свяжитесь с клиентом для переноса времени визита или выберите другую дату распределения.
+    </div>
+  {% endif %}
+</section>
+
+<section class="section-gap">
+  <h2 class="section-title">Нераспределённые заказы</h2>
+  {% if queue %}
+    <div class="stack">
+      {% for o in queue %}
+        <article class="card order-card">
+          <div class="card-head">
+            <div>
+              <h3>Заказ №{{ o.id }}</h3>
+              <p class="muted small">Создан {{ o.created_date.strftime('%d.%m.%Y %H:%M') }}{% if o.planned_date %} · планируемая дата {{ o.planned_date.strftime('%d.%m.%Y') }}{% endif %} · норматив {{ o.normal_time }} мин</p>
+            </div>
+            <span class="badge" data-status="{{ o.status }}">{{ o.status }}</span>
+          </div>
+          <div class="order-brief">
+            <div><span class="label">Клиент</span>{{ o.client.user.full_name or '—' }} · {{ o.client.user.phone or '—' }}</div>
+            <div><span class="label">Автомобиль</span><strong>{{ o.car.state_number }}</strong> · {{ o.car.brand }} {{ o.car.model }}</div>
+            <div><span class="label">Работы</span>{{ o.works|map(attribute='work.title')|join(', ') }}</div>
+            <div><span class="label">Предварительная сумма</span>{{ '%.2f'|format(o.total_amount|float) }} ₽</div>
+          </div>
+          <div class="assign-row">
+            <form method="post" action="/admin/orders/{{ o.id }}/assign" class="assign-form">
+              <input type="hidden" name="day" value="{{ day.isoformat() }}">
+              <label class="field">
+                <span>Назначить мастера на {{ day.strftime('%d.%m.%Y') }}</span>
+                <select name="master_id" required>
+                  <option value="">Выберите мастера</option>
+                  {% for m in masters %}
+                    <option value="{{ m.user.id }}" {{ 'disabled' if not m.free else '' }}>
+                      {{ m.user.full_name }} — {{ m.minutes }}/{{ shift_minutes }} мин{{ ' (занят)' if not m.free else ' (свободен)' }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="btn btn-primary" type="submit" {{ 'disabled' if not free_exists else '' }}>Назначить</button>
+            </form>
+            <a class="btn btn-ghost" href="/admin/orders/{{ o.id }}">Карточка заказа</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <h3>Очередь пуста</h3>
+      <p>Все созданные заказы распределены или закрыты.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

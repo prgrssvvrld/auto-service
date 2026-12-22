@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Персонал{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Управление персоналом</span>
+    <h1>Сотрудники</h1>
+    <p class="muted">Создание учётных записей сотрудников, назначение ролей, редактирование, блокировка при увольнении, разблокировка и удаление.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Новый сотрудник</h2>
+  <p class="muted small">Публичная регистрация сотрудников отсутствует. Новый сотрудник сразу активен и может войти по указанному email и паролю.</p>
+  <form method="post" action="/staff" class="form-stack">
+    <div class="form-grid two">
+      <label class="field">
+        <span>ФИО <em>*</em></span>
+        <input type="text" name="full_name" required placeholder="Иванов Иван Иванович">
+      </label>
+      <label class="field">
+        <span>Роль <em>*</em></span>
+        <select name="role_name" required>
+          {% for role in staff_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Email (логин) <em>*</em></span>
+        <input type="email" name="email" required placeholder="master@example.ru">
+      </label>
+      <label class="field">
+        <span>Телефон <em>*</em></span>
+        <input type="tel" name="phone" required placeholder="+79001234567">
+      </label>
+      <label class="field">
+        <span>Пароль <em>*</em></span>
+        <input type="password" name="password" required minlength="6" placeholder="Не менее 6 символов">
+      </label>
+    </div>
+    <button class="btn btn-primary" type="submit">Создать сотрудника</button>
+  </form>
+</section>
+
+<section class="section">
+  <h2 class="section-title">Список сотрудников</h2>
+  {% if staff %}
+    <div class="stack">
+      {% for s in staff %}
+        <article class="card staff-card">
+          <div class="card-head">
+            <div>
+              <h3>{{ s.full_name }} <small class="muted">· {{ s.email }}</small></h3>
+              <p class="muted small">{{ s.phone or '—' }} · логин: {{ s.login }}</p>
+            </div>
+            <div class="badge-row">
+              <span class="badge badge-info">{{ s.role.name }}</span>
+              <span class="badge" data-status="{{ s.lifecycle }}">{{ s.lifecycle }}</span>
+              <span class="badge" data-status="{{ 'Активен' if s.is_active else 'Заблокирован' }}">{{ 'is_active = true' if s.is_active else 'is_active = false' }}</span>
+            </div>
+          </div>
+          <div class="staff-actions">
+            <details class="edit-details">
+              <summary>Редактировать</summary>
+              <form method="post" action="/staff/{{ s.id }}" class="form-stack">
+                <div class="form-grid two">
+                  <label class="field"><span>ФИО</span><input type="text" name="full_name" value="{{ s.full_name }}" required></label>
+                  <label class="field"><span>Роль</span>
+                    <select name="role_name" required>
+                      {% for role in staff_roles %}<option value="{{ role }}" {{ 'selected' if s.role.name == role else '' }}>{{ role }}</option>{% endfor %}
+                    </select>
+                  </label>
+                  <label class="field"><span>Email</span><input type="email" name="email" value="{{ s.email or '' }}" required></label>
+                  <label class="field"><span>Телефон</span><input type="tel" name="phone" value="{{ s.phone or '' }}" required></label>
+                  <label class="field"><span>Новый пароль</span><input type="password" name="password" minlength="6" placeholder="Оставьте пустым, чтобы не менять"></label>
+                </div>
+                <button class="btn btn-secondary" type="submit">Сохранить изменения</button>
+              </form>
+            </details>
+            {% if s.id != user.id %}
+              <div class="staff-buttons">
+                {% if s.lifecycle != 'Заблокирован' and s.lifecycle != 'Удалён' %}
+                  <form method="post" action="/staff/{{ s.id }}/block" class="inline-form">
+                    <button class="btn btn-danger btn-sm" type="submit">Заблокировать</button>
+                  </form>
+                {% endif %}
+                {% if s.lifecycle == 'Заблокирован' %}
+                  <form method="post" action="/staff/{{ s.id }}/unblock" class="inline-form">
+                    <button class="btn btn-success btn-sm" type="submit">Разблокировать</button>
+                  </form>
+                {% endif %}
+                {% if s.lifecycle != 'Удалён' %}
+                  <form method="post" action="/staff/{{ s.id }}/delete" class="inline-form" onsubmit="return confirm('Удалить учётную запись сотрудника?');">
+                    <button class="btn btn-ghost btn-sm" type="submit">Удалить</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% else %}
+              <p class="muted small">Это ваша учётная запись: блокировка и удаление недоступны.</p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state"><p>Сотрудников пока нет.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

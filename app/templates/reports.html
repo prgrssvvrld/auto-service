@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Отчёты руководителя{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Отчётность</span>
+    <h1>Отчёты</h1>
+    <p class="muted">Сформируйте отчёт за период: загрузка мастеров или выручка и популярность услуг. Отчёт сохраняется в базе данных.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Сформировать отчёт</h2>
+  <form method="post" action="/reports/generate" class="report-form">
+    <div class="form-grid two">
+      <label class="field">
+        <span>Начало периода</span>
+        <input type="date" name="period_start" value="{{ default_start.isoformat() }}" required>
+      </label>
+      <label class="field">
+        <span>Конец периода</span>
+        <input type="date" name="period_end" value="{{ default_end.isoformat() }}" required>
+      </label>
+    </div>
+    <div class="form-actions wrap">
+      {% if can_load %}<button class="btn btn-primary" type="submit" name="report_type" value="загрузка">Отчёт по загрузке мастеров</button>{% endif %}
+      {% if can_revenue %}<button class="btn btn-primary" type="submit" name="report_type" value="выручка">Отчёт по выручке и услугам</button>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="card section-gap">
+  <h2>Сохранённые отчёты</h2>
+  {% if reports %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>№</th><th>Тип</th><th>Период</th><th>Действия</th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td>№{{ r.id }}</td>
+              <td><span class="badge {{ 'badge-info' if r.type == 'загрузка' else 'badge-success' }}">{{ r.type|capitalize }}</span></td>
+              <td>{{ r.period_start.strftime('%d.%m.%Y') }} — {{ r.period_end.strftime('%d.%m.%Y') }}</td>
+              <td class="actions-cell">
+                <a class="btn btn-secondary btn-sm" href="/reports/{{ r.id }}">Открыть</a>
+                <a class="btn btn-ghost btn-sm" href="/reports/{{ r.id }}/export">CSV</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Отчётов пока нет. Выберите период выше и сформируйте первый отчёт.</p>
+  {% endif %}
+</section>
+{% endblock %}

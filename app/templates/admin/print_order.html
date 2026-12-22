@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Наряд-заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<div class="print-toolbar no-print">
+  <a class="btn btn-secondary" href="/admin/orders/{{ order.id }}">← К карточке заказа</a>
+  <button class="btn btn-primary" type="button" onclick="window.print()">Печать</button>
+</div>
+
+<article class="print-doc">
+  <header class="print-head">
+    <div class="print-brand">
+      <img src="{{ url_for('static', path='/logo.svg') }}" alt="" width="44" height="44">
+      <div>
+        <strong>АвтоМастер</strong>
+        <small>автосервис · информационная система управления заказами</small>
+      </div>
+    </div>
+    <div class="print-title">
+      <h1>Наряд-заказ №{{ order.id }}</h1>
+      <p>от {{ order.created_date.strftime('%d.%m.%Y') }}</p>
+    </div>
+  </header>
+
+  <section class="print-grid">
+    <div>
+      <h2>Клиент</h2>
+      <p><strong>{{ order.client.user.full_name or '—' }}</strong></p>
+      <p>Телефон: {{ order.client.user.phone or '—' }}</p>
+      <p>Email: {{ order.client.user.email or '—' }}</p>
+    </div>
+    <div>
+      <h2>Автомобиль</h2>
+      <p><strong>{{ order.car.state_number }}</strong> · {{ order.car.brand }} {{ order.car.model }}</p>
+      <p>Пробег: {{ order.car.mileage }} км</p>
+      <p>Статус: {{ order.car.status }}</p>
+    </div>
+    <div>
+      <h2>Ремонт</h2>
+      <p>Мастер: {{ order.master.full_name if order.master else '—' }}</p>
+      <p>Плановая дата: {{ order.planned_date.strftime('%d.%m.%Y') if order.planned_date else '—' }}</p>
+      <p>Начало: {{ order.started_at.strftime('%d.%m.%Y %H:%M') if order.started_at else '—' }}</p>
+      <p>Окончание: {{ order.completed_at.strftime('%d.%m.%Y %H:%M') if order.completed_at else '—' }}</p>
+      <p>Норматив / факт: {{ order.normal_time }} / {{ order.actual_time or '—' }} мин</p>
+    </div>
+  </section>
+
+  {% include 'partials/order_lines.html' %}
+
+  <section class="print-summary">
+    <p>Статус заказа: <strong>{{ order.status }}</strong></p>
+    <p>Оплата: <strong>{{ 'оплачено' if order.is_paid else 'не оплачено' }}</strong></p>
+    {% if order.cancel_reason %}<p>Причина отмены: {{ order.cancel_reason }}</p>{% endif %}
+  </section>
+
+  <section class="print-signatures">
+    <div><span>Мастер</span><span class="signature-line"></span></div>
+    <div><span>Администратор</span><span class="signature-line"></span></div>
+    <div><span>Клиент</span><span class="signature-line"></span></div>
+  </section>
+</article>
+{% endblock %}

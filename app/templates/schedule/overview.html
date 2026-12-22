@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Загрузка мастеров{% endblock %}
+{% block content %}
+{% set weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Общая загрузка</span>
+    <h1>Календарь загрузки мастеров</h1>
+    <p class="muted">Неделя {{ start.strftime('%d.%m.%Y') }} — {{ end.strftime('%d.%m.%Y') }}. В ячейках — загрузка мастеров по дням; смена {{ shift_minutes }} мин.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/schedule/overview?start={{ prev_week.isoformat() }}">← Предыдущая неделя</a>
+    <a class="btn btn-ghost" href="/schedule/overview?start={{ today.isoformat() }}">Текущая неделя</a>
+    <a class="btn btn-secondary" href="/schedule/overview?start={{ next_week.isoformat() }}">Следующая неделя →</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="table-wrap">
+    <table class="table calendar-table">
+      <thead>
+        <tr>
+          <th>Мастер</th>
+          {% for d in week_days %}
+            <th class="{{ 'today' if d == today else '' }}">
+              {{ weekdays[d.weekday()] }}<br><small>{{ d.strftime('%d.%m') }}</small>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% if rows %}
+          {% for row in rows %}
+            <tr>
+              <th class="master-name">{{ row.user.full_name }}</th>
+              {% for cell in row.days %}
+                <td class="cal-cell {{ 'today' if cell.date == today else '' }} {{ 'cal-busy' if not cell.free else '' }}">
+                  <div class="cal-minutes">{{ cell.minutes }} мин</div>
+                  <div class="bar"><span class="{{ '' if cell.free else 'bar-warn' }}" style="width: {{ cell.percent }}%"></span></div>
+                  <small class="muted">{{ 'Занят' if not cell.free else 'Свободен' }}</small>
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="8" class="muted">Активных мастеров нет. Создайте сотрудника с ролью «Мастер» в разделе «Персонал».</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

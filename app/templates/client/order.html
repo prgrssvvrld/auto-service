@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Детали заказа</span>
+    <h1>Заказ №{{ order.id }}</h1>
+    <p class="muted">{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }} · создан {{ order.created_date.strftime('%d.%m.%Y %H:%M') }}</p>
+  </div>
+  <div class="page-actions">
+    <span class="badge badge-lg" data-status="{{ order.status }}">{{ order.status }}</span>
+    <a class="btn btn-secondary" href="/client">← Мои заказы</a>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Состав ремонта</h2>
+    <dl class="detail-grid">
+      <div><dt>Автомобиль</dt><dd>{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }}</dd></div>
+      <div><dt>Мастер</dt><dd>{{ order.master.full_name if order.master else 'Пока не назначен' }}</dd></div>
+      <div><dt>Плановая дата</dt><dd>{{ order.planned_date.strftime('%d.%m.%Y') if order.planned_date else '—' }}</dd></div>
+      <div><dt>Начало работ</dt><dd>{{ order.started_at.strftime('%d.%m.%Y %H:%M') if order.started_at else '—' }}</dd></div>
+      <div><dt>Окончание работ</dt><dd>{{ order.completed_at.strftime('%d.%m.%Y %H:%M') if order.completed_at else '—' }}</dd></div>
+      <div><dt>Оплата</dt><dd><span class="badge" data-status="{{ 'Оплачен' if order.is_paid else 'Не оплачен' }}">{{ 'Оплачена' if order.is_paid else 'Не оплачена' }}</span></dd></div>
+      {% if order.cancel_reason %}<div><dt>Причина отмены</dt><dd>{{ order.cancel_reason }}</dd></div>{% endif %}
+    </dl>
+    {% include 'partials/order_lines.html' %}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Ход ремонта</h2>
+      {% if order.history %}
+        <ul class="timeline">
+          {% for h in order.history|sort(attribute='changed_at') %}
+            <li>
+              <span class="timeline-time">{{ h.changed_at.strftime('%d.%m.%Y %H:%M') }}</span>
+              <span>{{ h.old_status or 'Создание' }} → <strong>{{ h.new_status }}</strong></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">История статусов пока пуста.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

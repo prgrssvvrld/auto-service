@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Отчёт №{{ report.id }} — {{ report.type }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Отчёт №{{ report.id }} · {{ report.type|capitalize }}</span>
+    <h1>Отчёт: {{ report.type|capitalize }}</h1>
+    <p class="muted">Период: {{ report.period_start.strftime('%d.%m.%Y') }} — {{ report.period_end.strftime('%d.%m.%Y') }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/reports">← Все отчёты</a>
+    <a class="btn btn-ghost" href="/reports/{{ report.id }}/export">Выгрузить CSV</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">Печать</button>
+  </div>
+</div>
+
+{% if report.type == 'загрузка' %}
+  {% set masters = data.get('masters', []) %}
+  <div class="stats-grid">
+    <div class="stat-card"><span>Дней в периоде</span><strong>{{ data.get('days', 0) }}</strong></div>
+    <div class="stat-card"><span>Длительность смены</span><strong>{{ data.get('shift_minutes', 0) }} <small>мин</small></strong></div>
+    <div class="stat-card"><span>Мастеров в отчёте</span><strong>{{ masters|length }}</strong></div>
+    <div class="stat-card"><span>Заказов выполнено</span><strong>{{ masters|sum(attribute='orders_count') }}</strong></div>
+  </div>
+
+  <section class="card section-gap">
+    <h2>Загрузка мастеров за период</h2>
+    {% if masters %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Мастер</th><th>Заказов</th><th>Среднее время, мин</th><th>Суммарное время, мин</th><th class="bar-col">Шкала</th></tr></thead>
+          <tbody>
+            {% for m in masters %}
+              <tr>
+                <td>{{ m.name }}</td>
+                <td>{{ m.orders_count }}</td>
+                <td>{{ m.avg_time }}</td>
+                <td>{{ m.total_time }}</td>
+                <td class="bar-col"><div class="bar"><span class="{{ 'bar-warn' if m.load_percent > 100 else '' }}" style="width: {{ [100, m.load_percent]|min }}%"></span></div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">В периоде нет выполненных заказов.</p>
+    {% endif %}
+  </section>
+
+{% else %}
+  {% set services = data.get('services', []) %}
+  <div class="stats-grid">
+    <div class="stat-card"><span>Закрытых оплаченных заказов</span><strong>{{ data.get('orders_count', 0) }}</strong></div>
+    <div class="stat-card"><span>Выручка</span><strong>{{ '%.2f'|format(data.get('revenue', 0)|float) }} <small>₽</small></strong></div>
+    <div class="stat-card"><span>Средний чек</span><strong>{{ '%.2f'|format(data.get('average_check', 0)|float) }} <small>₽</small></strong></div>
+    <div class="stat-card"><span>Видов услуг</span><strong>{{ services|length }}</strong></div>
+  </div>
+
+  <section class="card section-gap">
+    <h2>Выручка и популярность услуг</h2>
+    {% if services %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Услуга</th><th>Количество</th><th>Сумма, ₽</th><th class="bar-col">Диаграмма</th></tr></thead>
+          <tbody>
+            {% for s in services %}
+              <tr>
+                <td>{{ s.title }}</td>
+                <td>{{ s.count }}</td>
+                <td>{{ '%.2f'|format(s.amount|float) }}</td>
+                <td class="bar-col"><div class="bar"><span style="width: {{ [100, s.share]|min }}%"></span></div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">В периоде нет закрытых оплаченных заказов с работами.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

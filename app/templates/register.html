@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация клиента{% endblock %}
+{% block content %}
+{% set v = values if values is defined and values else {} %}
+<div class="auth-layout">
+  <section class="card auth-card">
+    <span class="eyebrow">Регистрация клиента</span>
+    <h1>Создать учётную запись</h1>
+    <p class="muted">Публичная регистрация предназначена только для клиентов автосервиса. После создания учётной записи вы сможете войти по телефону или email.</p>
+    <form method="post" action="/register" class="form-stack">
+      <div class="form-grid two">
+        <label class="field">
+          <span>Телефон <em>*</em></span>
+          <input type="tel" name="phone" value="{{ v.get('phone', '') }}" autocomplete="tel" required placeholder="+79001234567">
+        </label>
+        <label class="field">
+          <span>Email <em>*</em></span>
+          <input type="email" name="email" value="{{ v.get('email', '') }}" autocomplete="email" required placeholder="client@example.ru">
+        </label>
+      </div>
+      <label class="field">
+        <span>ФИО</span>
+        <input type="text" name="full_name" value="{{ v.get('full_name', '') }}" autocomplete="name" placeholder="Иванов Иван Иванович">
+      </label>
+      <div class="form-grid two">
+        <label class="field">
+          <span>Пароль <em>*</em></span>
+          <input type="password" name="password" autocomplete="new-password" required minlength="6" placeholder="Не менее 6 символов">
+        </label>
+        <label class="field">
+          <span>Повторите пароль <em>*</em></span>
+          <input type="password" name="password2" autocomplete="new-password" required minlength="6" placeholder="Ещё раз">
+        </label>
+      </div>
+      <label class="checkbox-field">
+        <input type="checkbox" name="consent" value="1" required>
+        <span>Я даю согласие на обработку персональных данных в соответствии с <a href="/privacy" target="_blank">политикой конфиденциальности</a>. <em>*</em></span>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Зарегистрироваться</button>
+    </form>
+    <div class="auth-links">
+      <span>Уже есть учётная запись? <a href="/login">Войти</a></span>
+    </div>
+  </section>
+  <aside class="card auth-aside">
+    <h2>Кто может зарегистрироваться?</h2>
+    <p>Самостоятельная регистрация доступна <strong>только для роли «Клиент»</strong>.</p>
+    <p class="muted">Учётные записи администратора, мастера и руководителя создаются руководителем в разделе «Персонал». Если вам нужен доступ сотрудника, обратитесь к руководителю автосервиса.</p>
+    <div class="hint-box">
+      <strong>Подсказка.</strong> После регистрации вы перейдёте на страницу входа. Используйте телефон или email, указанные при регистрации.
+    </div>
+  </aside>
+</div>
+{% endblock %}

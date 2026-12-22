@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Учётная запись</span>
+    <h1>Профиль</h1>
+    <p class="muted">Данные учётной записи, смена пароля и настройки уведомлений.</p>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Данные учётной записи</h2>
+    <dl class="detail-grid">
+      <div><dt>ФИО</dt><dd>{{ user.full_name or '—' }}</dd></div>
+      <div><dt>Логин</dt><dd>{{ user.login }}</dd></div>
+      <div><dt>Роль</dt><dd><span class="badge">{{ user.role.name }}</span></dd></div>
+      <div><dt>Телефон</dt><dd>{{ user.phone or '—' }}</dd></div>
+      <div><dt>Email</dt><dd>{{ user.email or '—' }}</dd></div>
+      <div><dt>Состояние</dt><dd><span class="badge" data-status="{{ user.lifecycle }}">{{ user.lifecycle }}</span></dd></div>
+    </dl>
+    <p class="muted small">Телефон, email и ФИО сотрудника изменяет руководитель в разделе «Персонал». Клиент может уточнить контакты у администратора.</p>
+  </section>
+
+  <section class="card">
+    <h2>Смена пароля</h2>
+    <form method="post" action="/profile/password" class="form-stack">
+      <label class="field">
+        <span>Текущий пароль</span>
+        <input type="password" name="old_password" autocomplete="current-password" required>
+      </label>
+      <label class="field">
+        <span>Новый пароль</span>
+        <input type="password" name="new_password" autocomplete="new-password" required minlength="6">
+      </label>
+      <label class="field">
+        <span>Повторите новый пароль</span>
+        <input type="password" name="new_password2" autocomplete="new-password" required minlength="6">
+      </label>
+      <button class="btn btn-primary" type="submit">Изменить пароль</button>
+    </form>
+  </section>
+</div>
+
+<section class="card section-gap">
+  <h2>Настройки уведомлений</h2>
+  <p class="muted">Выберите каналы, по которым вы хотите получать уведомления о заказах. Для клиента уведомления также отображаются в личном кабинете.</p>
+  <form method="post" action="/profile/notifications" class="form-stack">
+    <div class="checkbox-row">
+      <label class="checkbox-field"><input type="checkbox" name="notify_email" value="1" {{ 'checked' if user.notify_email else '' }}><span>Email</span></label>
+      <label class="checkbox-field"><input type="checkbox" name="notify_lk" value="1" {{ 'checked' if user.notify_lk else '' }}><span>Личный кабинет (ЛК)</span></label>
+    </div>
+    <div><button class="btn btn-secondary" type="submit">Сохранить настройки</button></div>
+  </form>
+</section>
+{% endblock %}

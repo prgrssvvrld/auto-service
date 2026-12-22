@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.env
+*.pyc
+.idea/
+
+# Локальные тестовые БД
+tests/.test_automaster.sqlite3
+.pytest_automaster.db

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Рабочий стол мастера{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Мастер</span>
+    <h1>Здравствуйте, {{ user.full_name or user.login }}</h1>
+    <p class="muted">Ваши активные заказы, очередь и загрузка на {{ today.strftime('%d.%m.%Y') }}.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="/master/orders/new">Создать заказ</a>
+    <a class="btn btn-secondary" href="/master/queue">Очередь</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <span>Мои активные заказы</span>
+    <strong>{{ own_active|length }}</strong>
+  </div>
+  <div class="stat-card">
+    <span>В очереди</span>
+    <strong>{{ queue|length }}</strong>
+  </div>
+  <div class="stat-card">
+    <span>Загрузка на сегодня</span>
+    <strong>{{ load }} <small>/ {{ shift_minutes }} мин</small></strong>
+    <div class="bar"><span style="width: {{ [100, (load / shift_minutes * 100)|round|int]|min if shift_minutes else 0 }}%"></span></div>
+  </div>
+  <div class="stat-card">
+    <span>Заказов в расписании сегодня</span>
+    <strong>{{ today_orders|length }}</strong>
+  </div>
+</div>
+
+<section class="card section-gap">
+  <div class="card-head">
+    <h2>Мои активные заказы</h2>
+    <a class="link" href="/master/queue">Перейти к очереди →</a>
+  </div>
+  {% if own_active %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>№</th><th>Автомобиль</th><th>Работы</th><th>Плановая дата</th><th>Сумма, ₽</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for o in own_active %}
+            <tr>
+              <td>№{{ o.id }}</td>
+              <td>{{ o.car.state_number }}<br><small class="muted">{{ o.car.brand }} {{ o.car.model }}</small></td>
+              <td>{{ o.works|map(attribute='work.title')|join(', ') }}</td>
+              <td>{{ o.planned_date.strftime('%d.%m.%Y') if o.planned_date else '—' }}</td>
+              <td>{{ '%.2f'|format(o.total_amount|float) }}</td>
+              <td><span class="badge" data-status="{{ o.status }}">{{ o.status }}</span></td>
+              <td><a class="btn btn-secondary btn-sm" href="/master/orders/{{ o.id }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Активных заказов пока нет. Возьмите заказ из очереди или создайте новый при осмотре автомобиля.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Расписание на сегодня</h2>
+    <a class="link" href="/schedule/my">Открыть расписание →</a>
+  </div>
+  {% if today_orders %}
+    <ul class="simple-list">
+      {% for o in today_orders %}
+        <li>
+          <span><strong>№{{ o.id }}</strong> · {{ o.car.state_number }} · {{ o.works|map(attribute='work.title')|join(', ') }}</span>
+          <span class="badge" data-status="{{ o.status }}">{{ o.status }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">На сегодня назначенных активных заказов нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

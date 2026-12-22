@@ -1,0 +1,58 @@
+<div class="order-lines">
+  <h3>Работы</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Работа</th>
+          <th>Кол-во</th>
+          <th>Цена, ₽</th>
+          <th>Норматив, мин</th>
+          <th>Сумма, ₽</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in order.works %}
+          <tr>
+            <td>{{ line.work.title }}</td>
+            <td>{{ line.count }}</td>
+            <td>{{ '%.2f'|format(line.work.price|float) }}</td>
+            <td>{{ line.work.norm_time * line.count }}</td>
+            <td>{{ '%.2f'|format(line.amount|float) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Работы не добавлены.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Запчасти</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Артикул</th>
+          <th>Наименование</th>
+          <th>Кол-во</th>
+          <th>Цена, ₽</th>
+          <th>Сумма, ₽</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for part in order.used_parts %}
+          <tr>
+            <td class="mono">{{ part.part.article }}</td>
+            <td>{{ part.part.title }}</td>
+            <td>{{ part.count }}</td>
+            <td>{{ '%.2f'|format(part.part.price|float) }}</td>
+            <td>{{ '%.2f'|format(part.amount|float) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Запчасти не использованы.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="total-line">Итого по заказу: <strong>{{ '%.2f'|format(order.total_amount|float) }} ₽</strong></p>
+</div>

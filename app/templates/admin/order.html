@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Карточка заказа</span>
+    <h1>Заказ №{{ order.id }}</h1>
+    <p class="muted">{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }} · создан {{ order.created_date.strftime('%d.%m.%Y %H:%M') }}</p>
+  </div>
+  <div class="page-actions">
+    <span class="badge badge-lg" data-status="{{ order.status }}">{{ order.status }}</span>
+    <a class="btn btn-secondary" href="/admin/orders">← Все заказы</a>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Сведения о заказе</h2>
+    <dl class="detail-grid">
+      <div><dt>Клиент</dt><dd><a href="/clients/{{ order.client_id }}">{{ order.client.user.full_name or '—' }}</a><br><small class="muted">{{ order.client.user.phone or '—' }}{% if order.client.user.email %} · {{ order.client.user.email }}{% endif %}</small></dd></div>
+      <div><dt>Автомобиль</dt><dd>{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }}<br><small class="muted">пробег {{ order.car.mileage }} км · <span class="badge" data-status="{{ order.car.status }}">{{ order.car.status }}</span></small></dd></div>
+      <div><dt>Мастер</dt><dd>{{ order.master.full_name if order.master else 'Не назначен' }}</dd></div>
+      <div><dt>Плановая дата</dt><dd>{{ order.planned_date.strftime('%d.%m.%Y') if order.planned_date else '—' }}</dd></div>
+      <div><dt>Начало работ</dt><dd>{{ order.started_at.strftime('%d.%m.%Y %H:%M') if order.started_at else '—' }}</dd></div>
+      <div><dt>Окончание работ</dt><dd>{{ order.completed_at.strftime('%d.%m.%Y %H:%M') if order.completed_at else '—' }}</dd></div>
+      <div><dt>Нормативное время</dt><dd>{{ order.normal_time }} мин</dd></div>
+      <div><dt>Фактическое время</dt><dd>{{ order.actual_time ~ ' мин' if order.actual_time else 'не зафиксировано' }}</dd></div>
+      <div><dt>Оплата</dt><dd><span class="badge" data-status="{{ 'Оплачен' if order.is_paid else 'Не оплачен' }}">{{ 'Оплачен' if order.is_paid else 'Не оплачен' }}</span></dd></div>
+      {% if order.cancel_reason %}<div><dt>Причина отмены</dt><dd>{{ order.cancel_reason }}</dd></div>{% endif %}
+    </dl>
+    {% include 'partials/order_lines.html' %}
+  </section>
+
+  <div class="stack">
+    {% if order.status == 'Выполнено' and can_close %}
+      <section class="card">
+        <h2>Оплата и закрытие</h2>
+        {% if order.actual_time is none %}
+          <div class="alert alert-warning">Мастер ещё не зафиксировал фактические работы. Оплата и закрытие станут доступны после этого.</div>
+        {% endif %}
+        <p class="muted small">Итоговая сумма: <strong>{{ '%.2f'|format(order.total_amount|float) }} ₽</strong>. Закрытие возможно только после фиксации оплаты.</p>
+        <div class="action-list">
+          {% if not order.is_paid %}
+            <form method="post" action="/admin/orders/{{ order.id }}/pay" class="inline-form">
+              <button class="btn btn-success btn-block" type="submit" {{ 'disabled' if order.actual_time is none else '' }}>Зафиксировать оплату</button>
+            </form>
+          {% else %}
+            <form method="post" action="/admin/orders/{{ order.id }}/close" class="inline-form">
+              <button class="btn btn-primary btn-block" type="submit">Закрыть заказ</button>
+            </form>
+          {% endif %}
+          <a class="btn btn-secondary btn-block" href="/admin/orders/{{ order.id }}/print" target="_blank" rel="noopener">Печатная версия наряд-заказа</a>
+        </div>
+      </section>
+    {% elif order.status in ('Закрыт', 'Отменён') %}
+      <section class="card">
+        <h2>Заказ завершён</h2>
+        <p class="muted">Статус «{{ order.status }}» — дальнейшие переходы недоступны.</p>
+        <a class="btn btn-secondary btn-block" href="/admin/orders/{{ order.id }}/print" target="_blank" rel="noopener">Печатная версия наряд-заказа</a>
+      </section>
+    {% else %}
+      <section class="card">
+        <h2>Действия по заказу</h2>
+        {% if order.status in ('Новый', 'Нераспределён') and can_assign %}
+          <p class="muted small">Заказ ожидает распределения. Перейдите в очередь, выберите дату и свободного мастера.</p>
+          <a class="btn btn-primary btn-block" href="/admin/queue?day={{ (order.planned_date or order.created_date.date()).isoformat() }}">Перейти к распределению</a>
+        {% elif order.status == 'Назначен' %}
+          <p class="muted small">Заказ назначен мастеру {{ order.master.full_name if order.master else '' }}. Статусы ремонта ведёт мастер.</p>
+        {% elif order.status in ('В работе', 'Ожидание деталей') %}
+          <p class="muted small">Ремонт выполняется мастером {{ order.master.full_name if order.master else '' }}. Текущий статус: «{{ order.status }}».</p>
+        {% elif order.status == 'Выполнено' %}
+          <p class="muted small">Заказ выполнен, но у вашей роли нет прав на оплату и закрытие.</p>
+        {% endif %}
+        <a class="btn btn-secondary btn-block section-gap-sm" href="/admin/orders/{{ order.id }}/print" target="_blank" rel="noopener">Печатная версия наряд-заказа</a>
+      </section>
+    {% endif %}
+
+    {% if active and can_cancel %}
+      <section class="card">
+        <h2>Отмена заказа</h2>
+        <p class="muted small">Отмена возможна из активного состояния. Причина сохраняется в заказе, клиент получит уведомление.</p>
+        <form method="post" action="/admin/orders/{{ order.id }}/cancel" class="form-stack">
+          <label class="field">
+            <span>Причина отмены <em>*</em></span>
+            <textarea name="reason" rows="2" required placeholder="Например: клиент отказался от ремонта"></textarea>
+          </label>
+          <button class="btn btn-danger" type="submit">Отменить заказ</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>История статусов</h2>
+      {% if order.history %}
+        <ul class="timeline">
+          {% for h in order.history|sort(attribute='changed_at') %}
+            <li>
+              <span class="timeline-time">{{ h.changed_at.strftime('%d.%m.%Y %H:%M') }}</span>
+              <span>{{ h.old_status or '—' }} → <strong>{{ h.new_status }}</strong></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Записей пока нет.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Мои заказы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Личный кабинет клиента</span>
+    <h1>Здравствуйте, {{ user.full_name or user.login }}</h1>
+    <p class="muted">Здесь видны текущие статусы ремонта, история визитов и уведомления.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/client/notifications">Уведомления</a>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">Текущий статус</span>
+    <h2>Активные заказы</h2>
+  </div>
+  {% if active %}
+    <div class="stack">
+      {% for o in active %}
+        <article class="card order-card">
+          <div class="card-head">
+            <div>
+              <h3>Заказ №{{ o.id }}</h3>
+              <p class="muted small">{{ o.car.state_number }} · {{ o.car.brand }} {{ o.car.model }} · создан {{ o.created_date.strftime('%d.%m.%Y') }}</p>
+            </div>
+            <span class="badge badge-lg" data-status="{{ o.status }}">{{ o.status }}</span>
+          </div>
+          <div class="order-brief">
+            <div><span class="label">Работы</span>{{ o.works|map(attribute='work.title')|join(', ') }}</div>
+            <div><span class="label">Мастер</span>{{ o.master.full_name if o.master else 'будет назначен' }}</div>
+            <div><span class="label">Плановая дата</span>{{ o.planned_date.strftime('%d.%m.%Y') if o.planned_date else '—' }}</div>
+            <div><span class="label">Сумма</span>{{ '%.2f'|format(o.total_amount|float) }} ₽</div>
+          </div>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="/client/orders/{{ o.id }}">Детали заказа</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <h3>Активных заказов нет</h3>
+      <p>Когда мастер оформит заказ на ремонт вашего автомобиля, он появится здесь со статусом и составом работ.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <span class="eyebrow">История заказов</span>
+    <h2>Прошлые визиты</h2>
+  </div>
+  <div class="card">
+    {% if history %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>№</th><th>Дата</th><th>Автомобиль</th><th>Работы</th><th>Сумма, ₽</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+            {% for o in history %}
+              <tr>
+                <td>№{{ o.id }}</td>
+                <td>{{ o.created_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ o.car.state_number }}</td>
+                <td>{{ o.works|map(attribute='work.title')|join(', ') }}</td>
+                <td>{{ '%.2f'|format(o.total_amount|float) }}</td>
+                <td><span class="badge" data-status="{{ o.status }}">{{ o.status }}</span></td>
+                <td><a class="btn btn-secondary btn-sm" href="/client/orders/{{ o.id }}">Детали</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">История заказов пока пуста.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

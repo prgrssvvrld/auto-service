@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Уведомления</span>
+    <h1>Уведомления</h1>
+    <p class="muted">Сообщения о смене статуса ваших заказов и настройки каналов доставки.</p>
+  </div>
+  <a class="btn btn-secondary" href="/client">← Мои заказы</a>
+</div>
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Лента уведомлений личного кабинета</h2>
+    {% if notifications %}
+      <ul class="notification-list">
+        {% for n in notifications %}
+          <li>
+            <div class="notification-head">
+              <span class="badge">{{ n.channel }}</span>
+              <span class="badge" data-status="{{ n.status }}">{{ n.status }}</span>
+              <time class="muted small">{{ n.sent_at.strftime('%d.%m.%Y %H:%M') }}</time>
+            </div>
+            <p>{{ n.message }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Уведомлений пока нет. Они появятся здесь при изменении статуса вашего заказа.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Каналы уведомлений</h2>
+    <p class="muted small">Выберите, каким способом получать сообщения о статусах ремонта.</p>
+    <form method="post" action="/client/notifications" class="form-stack">
+      <label class="checkbox-field"><input type="checkbox" name="notify_email" value="1" {{ 'checked' if user.notify_email else '' }}><span>Email{% if user.email %} · {{ user.email }}{% endif %}</span></label>
+      <label class="checkbox-field"><input type="checkbox" name="notify_lk" value="1" {{ 'checked' if user.notify_lk else '' }}><span>Личный кабинет (ЛК)</span></label>
+      <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+    </form>
+    <p class="muted small section-gap-sm">Email отправляется через почтовый сервер автосервиса. Если письмо не доставлено, запись получает статус «ошибка», а сообщение остаётся в личном кабинете.</p>
+  </section>
+</div>
+{% endblock %}

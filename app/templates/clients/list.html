@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Клиенты{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">База клиентов</span>
+    <h1>Клиенты и автомобили</h1>
+    <p class="muted">Поиск по телефону, ФИО, email или госномеру. Создавайте клиентов и автомобили, редактируйте данные и историю обслуживания.</p>
+  </div>
+</div>
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Поиск клиентов</h2>
+    <form method="get" action="/clients" class="inline-search">
+      <label class="field grow">
+        <span>Телефон, ФИО, email или госномер</span>
+        <input type="text" name="q" value="{{ q }}" placeholder="+79001234567 или А123ВС77">
+      </label>
+      <button class="btn btn-primary" type="submit">Найти</button>
+      {% if q %}<a class="btn btn-ghost" href="/clients">Сбросить</a>{% endif %}
+    </form>
+    <p class="muted small">Найдено клиентов: {{ clients|length }}</p>
+
+    {% if clients %}
+      <div class="client-list">
+        {% for c in clients %}
+          <article class="client-card">
+            <div class="card-head">
+              <div>
+                <h3>{{ c.user.full_name or 'Без имени' }}</h3>
+                <p class="muted small">{{ c.user.phone or '—' }}{% if c.user.email %} · {{ c.user.email }}{% endif %}</p>
+              </div>
+              <span class="badge" data-status="{{ c.user.lifecycle }}">{{ c.user.lifecycle }}</span>
+            </div>
+            {% if c.cars %}
+              <ul class="tag-list">
+                {% for car in c.cars %}
+                  <li><strong>{{ car.state_number }}</strong> {{ car.brand }} {{ car.model }} <span class="badge" data-status="{{ car.status }}">{{ car.status }}</span></li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="muted small">Автомобили не добавлены.</p>
+            {% endif %}
+            <div class="card-actions">
+              <a class="btn btn-secondary btn-sm" href="/clients/{{ c.id }}">Открыть карточку</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Клиенты не найдены. Измените запрос или создайте нового клиента справа.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Новый клиент</h2>
+    <p class="muted small">Создаётся учётная запись с ролью «Клиент». Клиент сможет войти по телефону или email.</p>
+    <form method="post" action="/clients" class="form-stack">
+      <label class="field">
+        <span>ФИО <em>*</em></span>
+        <input type="text" name="full_name" required placeholder="Иванов Иван Иванович">
+      </label>
+      <label class="field">
+        <span>Телефон <em>*</em></span>
+        <input type="tel" name="phone" required placeholder="+79001234567">
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" placeholder="client@example.ru">
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input type="text" name="password" placeholder="Оставьте пустым — сгенерируем">
+      </label>
+      <button class="btn btn-primary" type="submit">Создать клиента</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

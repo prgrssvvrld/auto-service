@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Справочник работ и запчастей{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Справочники</span>
+    <h1>Работы и запчасти</h1>
+    <p class="muted">Справочники используются при создании заказа (нормативное время, цена работ) и при фиксации фактических работ (цены запчастей).</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Работы</h2>
+  {% if can_manage %}
+    {% for w in works %}<form id="work-form-{{ w.id }}" method="post" action="/catalog/works/{{ w.id }}"></form>{% endfor %}
+  {% endif %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Название</th><th>Норматив, мин</th><th>Цена, ₽</th>{% if can_manage %}<th>Изменение</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for w in works %}
+          <tr>
+            {% if can_manage %}
+              <td><input class="inline-input" form="work-form-{{ w.id }}" type="text" name="title" value="{{ w.title }}" required aria-label="Название работы"></td>
+              <td><input class="inline-input narrow" form="work-form-{{ w.id }}" type="number" name="norm_time" value="{{ w.norm_time }}" min="1" required aria-label="Норматив"></td>
+              <td><input class="inline-input narrow" form="work-form-{{ w.id }}" type="number" name="price" value="{{ '%.2f'|format(w.price|float) }}" min="0" step="0.01" required aria-label="Цена"></td>
+              <td><button class="btn btn-secondary btn-sm" form="work-form-{{ w.id }}" type="submit">Сохранить</button></td>
+            {% else %}
+              <td>{{ w.title }}</td><td>{{ w.norm_time }}</td><td>{{ '%.2f'|format(w.price|float) }}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can_manage %}
+    <h3 class="section-gap-sm">Добавить работу</h3>
+    <form method="post" action="/catalog/works" class="inline-search wrap">
+      <label class="field grow"><span>Название</span><input type="text" name="title" required placeholder="Например, Замена ремня ГРМ"></label>
+      <label class="field"><span>Норматив, мин</span><input type="number" name="norm_time" min="1" required value="30"></label>
+      <label class="field"><span>Цена, ₽</span><input type="number" name="price" min="0" step="0.01" required value="1000"></label>
+      <button class="btn btn-primary" type="submit">Добавить работу</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="card section-gap">
+  <h2>Запчасти</h2>
+  {% if can_manage %}
+    {% for p in parts %}<form id="part-form-{{ p.id }}" method="post" action="/catalog/parts/{{ p.id }}"></form>{% endfor %}
+  {% endif %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Артикул</th><th>Наименование</th><th>Цена, ₽</th>{% if can_manage %}<th>Изменение</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for p in parts %}
+          <tr>
+            {% if can_manage %}
+              <td><input class="inline-input narrow" form="part-form-{{ p.id }}" type="text" name="article" value="{{ p.article }}" required aria-label="Артикул"></td>
+              <td><input class="inline-input" form="part-form-{{ p.id }}" type="text" name="title" value="{{ p.title }}" required aria-label="Наименование"></td>
+              <td><input class="inline-input narrow" form="part-form-{{ p.id }}" type="number" name="price" value="{{ '%.2f'|format(p.price|float) }}" min="0" step="0.01" required aria-label="Цена"></td>
+              <td><button class="btn btn-secondary btn-sm" form="part-form-{{ p.id }}" type="submit">Сохранить</button></td>
+            {% else %}
+              <td class="mono">{{ p.article }}</td><td>{{ p.title }}</td><td>{{ '%.2f'|format(p.price|float) }}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can_manage %}
+    <h3 class="section-gap-sm">Добавить запчасть</h3>
+    <form method="post" action="/catalog/parts" class="inline-search wrap">
+      <label class="field"><span>Артикул</span><input type="text" name="article" required placeholder="OC-5W40"></label>
+      <label class="field grow"><span>Наименование</span><input type="text" name="title" required placeholder="Масло моторное 5W-40"></label>
+      <label class="field"><span>Цена, ₽</span><input type="number" name="price" min="0" step="0.01" required value="500"></label>
+      <button class="btn btn-primary" type="submit">Добавить запчасть</button>
+    </form>
+  {% else %}
+    <p class="muted small section-gap-sm">Редактировать справочник может администратор или руководитель. Мастеру справочник доступен для просмотра и выбора работ.</p>
+  {% endif %}
+</section>
+{% endblock %}

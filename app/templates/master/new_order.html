@@ -1,0 +1,403 @@
+{% extends 'base.html' %}
+{% block title %}Новый заказ{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Создание заказа</span>
+    <h1>Новый заказ</h1>
+    <p class="muted">Найдите автомобиль по госномеру или выберите существующего клиента, затем отметьте работы и примите решение по заказу.</p>
+  </div>
+  <a class="btn btn-secondary" href="/master">← На рабочий стол</a>
+</div>
+
+<section class="card">
+  <h2>Поиск автомобиля</h2>
+  <form method="get" action="/master/orders/new" class="inline-search">
+    <label class="field grow">
+      <span>Государственный номер</span>
+      <input type="text" name="plate" value="{{ plate }}" placeholder="Например, А123ВС77" required autofocus>
+    </label>
+    <button class="btn btn-primary" type="submit">Найти</button>
+  </form>
+  <p class="muted small">Пробелы и регистр не важны. Если автомобиль не найден, его можно привязать к выбранному клиенту или создать нового клиента.</p>
+</section>
+
+<section class="card section-gap">
+  <h2>Поиск существующего клиента</h2>
+  <form method="get" action="/master/orders/new" class="inline-search">
+    <label class="field grow">
+      <span>Клиент</span>
+      <input type="text" name="client_q" value="{{ client_q }}" placeholder="ФИО, телефон, email или госномер">
+    </label>
+    <button class="btn btn-secondary" type="submit">Найти клиента</button>
+  </form>
+  {% if client_q %}
+    {% if clients %}
+      <div class="table-wrap section-gap-sm">
+        <table class="table compact">
+          <thead><tr><th>Клиент</th><th>Контакты</th><th>Автомобили</th><th></th></tr></thead>
+          <tbody>
+            {% for c in clients %}
+              <tr>
+                <td><strong>{{ c.user.full_name or '—' }}</strong></td>
+                <td>
+                  {{ c.user.phone or '—' }}
+                  {% if c.user.email %}<br><small class="muted">{{ c.user.email }}</small>{% endif %}
+                </td>
+                <td>
+                  {% for car_item in c.cars %}
+                    <div>
+                      <span class="mono">{{ car_item.state_number }}</span> · {{ car_item.brand }} {{ car_item.model }}
+                      <span class="badge" data-status="{{ car_item.status }}">{{ car_item.status }}</span>
+                      {% if car_item.status != 'Снят с учёта' %}
+                        <a class="btn btn-ghost btn-sm" href="/master/orders/new?plate={{ car_item.state_number|urlencode }}">Оформить</a>
+                      {% endif %}
+                    </div>
+                  {% else %}
+                    <span class="muted">Автомобилей нет</span>
+                  {% endfor %}
+                </td>
+                <td><a class="btn btn-secondary btn-sm" href="/master/orders/new?client_id={{ c.id }}">Выбрать</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty section-gap-sm">Клиенты не найдены. Проверьте запрос или создайте нового клиента при оформлении заказа по госномеру.</p>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if selected_client and not lookup_done %}
+  <section class="card section-gap">
+    <div class="card-head">
+      <h2>Выбранный клиент</h2>
+      <span class="badge">Клиент</span>
+    </div>
+    <dl class="detail-grid">
+      <div><dt>Клиент</dt><dd><strong>{{ selected_client.user.full_name or '—' }}</strong></dd></div>
+      <div><dt>Телефон</dt><dd>{{ selected_client.user.phone or '—' }}</dd></div>
+      <div><dt>Email</dt><dd>{{ selected_client.user.email or '—' }}</dd></div>
+    </dl>
+    <h3 class="section-gap-sm">Автомобили клиента</h3>
+    {% if selected_client.cars %}
+      <div class="table-wrap">
+        <table class="table compact">
+          <thead><tr><th>Госномер</th><th>Марка и модель</th><th>Пробег</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+            {% for car_item in selected_client.cars %}
+              <tr>
+                <td class="mono">{{ car_item.state_number }}</td>
+                <td>{{ car_item.brand }} {{ car_item.model }}</td>
+                <td>{{ car_item.mileage }} км</td>
+                <td><span class="badge" data-status="{{ car_item.status }}">{{ car_item.status }}</span></td>
+                <td>
+                  {% if car_item.status != 'Снят с учёта' %}
+                    <a class="btn btn-secondary btn-sm" href="/master/orders/new?plate={{ car_item.state_number|urlencode }}">Оформить заказ</a>
+                  {% else %}
+                    <span class="muted small">Снят с учёта</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">У клиента пока нет автомобилей.</p>
+    {% endif %}
+    <div class="form-actions section-gap-sm">
+      <a class="btn btn-primary" href="/master/orders/new?client_id={{ selected_client.id }}&new_car=1">Добавить автомобиль и оформить заказ</a>
+    </div>
+  </section>
+{% endif %}
+
+{% if lookup_done and car %}
+  <section class="card section-gap">
+    <div class="card-head">
+      <h2>Автомобиль найден</h2>
+      <span class="badge" data-status="{{ car.status }}">{{ car.status }}</span>
+    </div>
+    <dl class="detail-grid">
+      <div><dt>Госномер</dt><dd><strong>{{ car.state_number }}</strong></dd></div>
+      <div><dt>Марка и модель</dt><dd>{{ car.brand }} {{ car.model }}</dd></div>
+      <div><dt>Пробег</dt><dd>{{ car.mileage }} км</dd></div>
+      <div><dt>Владелец</dt><dd>{{ owner_user.full_name or '—' }}</dd></div>
+      <div><dt>Телефон</dt><dd>{{ owner_user.phone or '—' }}</dd></div>
+      <div><dt>Email</dt><dd>{{ owner_user.email or '—' }}</dd></div>
+    </dl>
+    {% if history %}
+      <h3>Последние заказы автомобиля</h3>
+      <div class="table-wrap">
+        <table class="table compact">
+          <thead><tr><th>№</th><th>Дата</th><th>Статус</th><th>Сумма, ₽</th></tr></thead>
+          <tbody>
+            {% for h in history %}
+              <tr><td>№{{ h.id }}</td><td>{{ h.created_date.strftime('%d.%m.%Y') }}</td><td><span class="badge" data-status="{{ h.status }}">{{ h.status }}</span></td><td>{{ '%.2f'|format(h.total_amount|float) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if car.status == 'Снят с учёта' %}
+    <div class="alert alert-error section-gap">Автомобиль снят с учёта. Создание нового заказа по нему недоступно. Обратитесь к администратору для уточнения данных автомобиля.</div>
+  {% else %}
+    <form method="post" action="/master/orders/new" class="section-gap" data-order-form>
+      <input type="hidden" name="state_number" value="{{ car.state_number }}">
+      <section class="card">
+        <h2>Работы из справочника</h2>
+        <p class="muted small">Отметьте нужные работы и укажите количество. Предварительная стоимость и нормативное время рассчитаются автоматически.</p>
+        <div class="table-wrap">
+          <table class="table work-select-table">
+            <thead><tr><th></th><th>Работа</th><th>Норматив, мин</th><th>Цена, ₽</th><th>Кол-во</th></tr></thead>
+            <tbody>
+              {% for w in works %}
+                <tr data-work-row data-price="{{ w.price|float }}" data-norm="{{ w.norm_time }}">
+                  <td><input type="checkbox" name="works" value="{{ w.id }}" id="work-{{ w.id }}" {{ 'checked' if w.id in selected_works else '' }} aria-label="Выбрать работу {{ w.title }}"></td>
+                  <td><label for="work-{{ w.id }}">{{ w.title }}</label></td>
+                  <td>{{ w.norm_time }}</td>
+                  <td>{{ '%.2f'|format(w.price|float) }}</td>
+                  <td><input class="count-input" type="number" name="count_{{ w.id }}" min="1" max="99" value="{{ values.get('count_' ~ w.id, 1) }}"></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="calc-strip">
+          <span>Предварительная стоимость: <strong data-prelim-total>0,00 ₽</strong></span>
+          <span>Нормативное время: <strong data-prelim-time>0 мин</strong></span>
+        </div>
+      </section>
+
+      <section class="card section-gap">
+        <h2>Планирование и решение</h2>
+        <div class="form-grid two">
+          <label class="field">
+            <span>Плановая дата</span>
+            <input type="date" name="planned_date" value="{{ values.get('planned_date', '') }}">
+          </label>
+          <label class="field">
+            <span>Пробег при осмотре, км</span>
+            <input type="number" name="mileage" min="0" value="{{ car.mileage }}" placeholder="{{ car.mileage }}">
+          </label>
+        </div>
+        <fieldset class="radio-group">
+          <legend>Решение по заказу</legend>
+          <label class="radio-card">
+            <input type="radio" name="decision" value="self" {{ 'checked' if values.get('decision', 'queue') == 'self' else '' }}>
+            <span><strong>Взять в работу себе</strong><small>Заказ станет «Назначен», вы попадёте в расписание на выбранную дату (или на сегодня).</small></span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="decision" value="queue" {{ 'checked' if values.get('decision', 'queue') == 'queue' else '' }}>
+            <span><strong>Оставить в очереди</strong><small>Заказ получит статус «Нераспределён» и будет доступен мастерам и администратору.</small></span>
+          </label>
+        </fieldset>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Сохранить заказ</button>
+          <a class="btn btn-ghost" href="/master/orders/new?plate={{ car.state_number|urlencode }}">Сбросить</a>
+        </div>
+      </section>
+    </form>
+  {% endif %}
+
+{% elif lookup_done and not car %}
+  <form method="post" action="/master/orders/new" class="section-gap" data-order-form>
+    <input type="hidden" name="state_number" value="{{ plate }}">
+    {% if selected_client %}
+      <input type="hidden" name="client_id" value="{{ selected_client.id }}">
+      <div class="alert alert-info">Автомобиль с госномером <strong>{{ plate }}</strong> не найден. Он будет добавлен выбранному клиенту: <strong>{{ selected_client.user.full_name or '—' }}</strong>.</div>
+    {% else %}
+      <div class="alert alert-info">Автомобиль с госномером <strong>{{ plate }}</strong> не найден. Заполните данные нового клиента и автомобиля — они будут сохранены в базе. Если клиент уже есть, найдите его в блоке «Поиск существующего клиента» выше.</div>
+    {% endif %}
+
+    {% if not selected_client %}
+      <section class="card">
+        <h2>Новый клиент</h2>
+        <div class="form-grid two">
+          <label class="field">
+            <span>ФИО клиента <em>*</em></span>
+            <input type="text" name="full_name" value="{{ values.get('full_name', '') }}" required placeholder="Иванов Иван Иванович">
+          </label>
+          <label class="field">
+            <span>Телефон <em>*</em></span>
+            <input type="tel" name="phone" value="{{ values.get('phone', '') }}" required placeholder="+79001234567">
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" value="{{ values.get('email', '') }}" placeholder="client@example.ru">
+          </label>
+          <label class="field">
+            <span>Пароль для входа в ЛК</span>
+            <input type="text" name="password" value="{{ values.get('password', '') }}" placeholder="Оставьте пустым — сгенерируем">
+          </label>
+        </div>
+        <p class="muted small">Если пароль не указан, система создаст его автоматически и покажет после сохранения заказа. Клиент сможет войти по телефону или email.</p>
+      </section>
+    {% endif %}
+
+    <section class="card section-gap">
+      <h2>Новый автомобиль</h2>
+      <div class="form-grid three">
+        <label class="field">
+          <span>Госномер</span>
+          <input type="text" value="{{ plate }}" disabled>
+        </label>
+        <label class="field">
+          <span>Марка <em>*</em></span>
+          <input type="text" name="brand" value="{{ values.get('brand', '') }}" required placeholder="Lada">
+        </label>
+        <label class="field">
+          <span>Модель <em>*</em></span>
+          <input type="text" name="model" value="{{ values.get('model', '') }}" required placeholder="Vesta">
+        </label>
+        <label class="field">
+          <span>Пробег, км</span>
+          <input type="number" name="mileage" min="0" value="{{ values.get('mileage', '0') }}">
+        </label>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <h2>Работы из справочника</h2>
+      <p class="muted small">Отметьте нужные работы и укажите количество. Стоимость и нормативное время рассчитаются автоматически.</p>
+      <div class="table-wrap">
+        <table class="table work-select-table">
+          <thead><tr><th></th><th>Работа</th><th>Норматив, мин</th><th>Цена, ₽</th><th>Кол-во</th></tr></thead>
+          <tbody>
+            {% for w in works %}
+              <tr data-work-row data-price="{{ w.price|float }}" data-norm="{{ w.norm_time }}">
+                <td><input type="checkbox" name="works" value="{{ w.id }}" id="work-{{ w.id }}" {{ 'checked' if w.id in selected_works else '' }} aria-label="Выбрать работу {{ w.title }}"></td>
+                <td><label for="work-{{ w.id }}">{{ w.title }}</label></td>
+                <td>{{ w.norm_time }}</td>
+                <td>{{ '%.2f'|format(w.price|float) }}</td>
+                <td><input class="count-input" type="number" name="count_{{ w.id }}" min="1" max="99" value="{{ values.get('count_' ~ w.id, 1) }}"></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="calc-strip">
+        <span>Предварительная стоимость: <strong data-prelim-total>0,00 ₽</strong></span>
+        <span>Нормативное время: <strong data-prelim-time>0 мин</strong></span>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <h2>Планирование и решение</h2>
+      <div class="form-grid two">
+        <label class="field">
+          <span>Плановая дата</span>
+          <input type="date" name="planned_date" value="{{ values.get('planned_date', '') }}">
+        </label>
+      </div>
+      <fieldset class="radio-group">
+        <legend>Решение по заказу</legend>
+        <label class="radio-card">
+          <input type="radio" name="decision" value="self" {{ 'checked' if values.get('decision') == 'self' else '' }}>
+          <span><strong>Взять в работу себе</strong><small>Заказ станет «Назначен» и появится в вашем расписании.</small></span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="decision" value="queue" {{ 'checked' if values.get('decision', 'queue') == 'queue' else '' }}>
+          <span><strong>Оставить в очереди</strong><small>Заказ получит статус «Нераспределён».</small></span>
+        </label>
+      </fieldset>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить заказ</button>
+        <a class="btn btn-ghost" href="/master/orders/new">Начать поиск заново</a>
+      </div>
+    </section>
+  </form>
+
+{% elif new_car_mode %}
+  <form method="post" action="/master/orders/new" class="section-gap" data-order-form>
+    <input type="hidden" name="client_id" value="{{ selected_client.id }}">
+    <div class="alert alert-info">Новый автомобиль для клиента <strong>{{ selected_client.user.full_name or '—' }}</strong>{% if selected_client.user.phone %} · {{ selected_client.user.phone }}{% endif %}.</div>
+
+    <section class="card">
+      <h2>Новый автомобиль</h2>
+      <div class="form-grid three">
+        <label class="field">
+          <span>Госномер <em>*</em></span>
+          <input type="text" name="state_number" value="{{ plate }}" required placeholder="А123ВС77" autofocus>
+        </label>
+        <label class="field">
+          <span>Марка <em>*</em></span>
+          <input type="text" name="brand" value="{{ values.get('brand', '') }}" required placeholder="Lada">
+        </label>
+        <label class="field">
+          <span>Модель <em>*</em></span>
+          <input type="text" name="model" value="{{ values.get('model', '') }}" required placeholder="Vesta">
+        </label>
+        <label class="field">
+          <span>Пробег, км</span>
+          <input type="number" name="mileage" min="0" value="{{ values.get('mileage', '0') }}">
+        </label>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <h2>Работы из справочника</h2>
+      <p class="muted small">Отметьте нужные работы и укажите количество. Стоимость и нормативное время рассчитаются автоматически.</p>
+      <div class="table-wrap">
+        <table class="table work-select-table">
+          <thead><tr><th></th><th>Работа</th><th>Норматив, мин</th><th>Цена, ₽</th><th>Кол-во</th></tr></thead>
+          <tbody>
+            {% for w in works %}
+              <tr data-work-row data-price="{{ w.price|float }}" data-norm="{{ w.norm_time }}">
+                <td><input type="checkbox" name="works" value="{{ w.id }}" id="work-{{ w.id }}" {{ 'checked' if w.id in selected_works else '' }} aria-label="Выбрать работу {{ w.title }}"></td>
+                <td><label for="work-{{ w.id }}">{{ w.title }}</label></td>
+                <td>{{ w.norm_time }}</td>
+                <td>{{ '%.2f'|format(w.price|float) }}</td>
+                <td><input class="count-input" type="number" name="count_{{ w.id }}" min="1" max="99" value="{{ values.get('count_' ~ w.id, 1) }}"></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="calc-strip">
+        <span>Предварительная стоимость: <strong data-prelim-total>0,00 ₽</strong></span>
+        <span>Нормативное время: <strong data-prelim-time>0 мин</strong></span>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <h2>Планирование и решение</h2>
+      <div class="form-grid two">
+        <label class="field">
+          <span>Плановая дата</span>
+          <input type="date" name="planned_date" value="{{ values.get('planned_date', '') }}">
+        </label>
+      </div>
+      <fieldset class="radio-group">
+        <legend>Решение по заказу</legend>
+        <label class="radio-card">
+          <input type="radio" name="decision" value="self" {{ 'checked' if values.get('decision') == 'self' else '' }}>
+          <span><strong>Взять в работу себе</strong><small>Заказ станет «Назначен» и появится в вашем расписании.</small></span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="decision" value="queue" {{ 'checked' if values.get('decision', 'queue') == 'queue' else '' }}>
+          <span><strong>Оставить в очереди</strong><small>Заказ получит статус «Нераспределён».</small></span>
+        </label>
+      </fieldset>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Сохранить заказ</button>
+        <a class="btn btn-ghost" href="/master/orders/new?client_id={{ selected_client.id }}">Назад к клиенту</a>
+      </div>
+    </section>
+  </form>
+
+{% else %}
+  <section class="card section-gap intro-steps">
+    <h2>Порядок действий</h2>
+    <ol class="steps compact">
+      <li>Введите госномер и нажмите «Найти» или выберите существующего клиента из списка.</li>
+      <li>Если автомобиль найден — проверьте владельца и историю, выберите работы.</li>
+      <li>Если автомобиль не найден — создайте его для выбранного клиента или заведите нового клиента.</li>
+      <li>Сохраните заказ: он получит уникальный номер и статус «Назначен» или «Нераспределён».</li>
+    </ol>
+  </section>
+{% endif %}
+{% endblock %}

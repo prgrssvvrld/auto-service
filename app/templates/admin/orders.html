@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Все заказы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Заказы</span>
+    <h1>Все заказы</h1>
+    <p class="muted">Просмотр заказов по статусам. Распределение — в разделе «Очередь», оплата и закрытие — в карточке заказа.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="/admin/queue">Очередь</a>
+  </div>
+</div>
+
+<nav class="filter-chips" aria-label="Фильтр по статусу">
+  <a class="chip {{ 'active' if not current_status else '' }}" href="/admin/orders">Все</a>
+  {% for s in statuses %}
+    <a class="chip {{ 'active' if current_status == s else '' }}" href="/admin/orders?status={{ s|urlencode }}">{{ s }}</a>
+  {% endfor %}
+</nav>
+
+<section class="card">
+  {% if orders %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>№</th><th>Создан</th><th>Клиент</th><th>Автомобиль</th><th>Работы</th><th>Мастер</th><th>Сумма, ₽</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>№{{ o.id }}</td>
+              <td>{{ o.created_date.strftime('%d.%m.%Y') }}</td>
+              <td>{{ o.client.user.full_name or '—' }}<br><small class="muted">{{ o.client.user.phone or '' }}</small></td>
+              <td>{{ o.car.state_number }}<br><small class="muted">{{ o.car.brand }} {{ o.car.model }}</small></td>
+              <td>{{ o.works|map(attribute='work.title')|join(', ') }}</td>
+              <td>{{ o.master.full_name if o.master else '—' }}</td>
+              <td>{{ '%.2f'|format(o.total_amount|float) }}</td>
+              <td><span class="badge" data-status="{{ o.status }}">{{ o.status }}</span>{% if o.is_paid %} <span class="badge" data-status="Оплачен">Оплачен</span>{% endif %}</td>
+              <td><a class="btn btn-secondary btn-sm" href="/admin/orders/{{ o.id }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Заказов с выбранным статусом нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

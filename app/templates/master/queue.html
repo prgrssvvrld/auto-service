@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Очередь заказов{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Очередь заказов</span>
+    <h1>Очередь нераспределённых заказов</h1>
+    <p class="muted">Заказ можно взять на себя — он станет «Назначен» и добавится в ваше расписание. Если не брать, заказ остаётся в общей очереди.</p>
+  </div>
+  <a class="btn btn-secondary" href="/master">← На рабочий стол</a>
+</div>
+
+{% if queue %}
+  <div class="stack">
+    {% for o in queue %}
+      <article class="card order-card">
+        <div class="card-head">
+          <div>
+            <h2>Заказ №{{ o.id }}</h2>
+            <p class="muted small">Создан {{ o.created_date.strftime('%d.%m.%Y %H:%M') }}{% if o.planned_date %} · планируемая дата {{ o.planned_date.strftime('%d.%m.%Y') }}{% endif %}</p>
+          </div>
+          <span class="badge" data-status="{{ o.status }}">{{ o.status }}</span>
+        </div>
+        <div class="order-brief">
+          <div>
+            <span class="label">Автомобиль</span>
+            <strong>{{ o.car.state_number }}</strong> · {{ o.car.brand }} {{ o.car.model }}
+          </div>
+          <div>
+            <span class="label">Клиент</span>
+            {{ o.client.user.full_name or '—' }} · {{ o.client.user.phone or '—' }}
+          </div>
+          <div>
+            <span class="label">Работы</span>
+            {{ o.works|map(attribute='work.title')|join(', ') }}
+          </div>
+          <div>
+            <span class="label">Норматив / сумма</span>
+            {{ o.normal_time }} мин · {{ '%.2f'|format(o.total_amount|float) }} ₽
+          </div>
+        </div>
+        <div class="card-actions">
+          <form method="post" action="/master/orders/{{ o.id }}/take" class="inline-form">
+            <button class="btn btn-primary" type="submit">Взять заказ в работу</button>
+          </form>
+          <a class="btn btn-ghost" href="/master/orders/{{ o.id }}">Подробнее</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <h2>Очередь пуста</h2>
+    <p>Все заказы распределены или ещё не созданы. Новый заказ при осмотре можно оформить в разделе «Новый заказ».</p>
+    <a class="btn btn-primary" href="/master/orders/new">Создать заказ</a>
+  </div>
+{% endif %}
+{% endblock %}

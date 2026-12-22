@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}{{ client.user.full_name or 'Клиент' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Карточка клиента</span>
+    <h1>{{ client.user.full_name or 'Без имени' }}</h1>
+    <p class="muted">{{ client.user.phone or '—' }}{% if client.user.email %} · {{ client.user.email }}{% endif %} · логин: {{ client.user.login }} · <span class="badge" data-status="{{ client.user.lifecycle }}">{{ client.user.lifecycle }}</span></p>
+  </div>
+  <a class="btn btn-secondary" href="/clients">← Все клиенты</a>
+</div>
+
+<div class="grid two-one">
+  <div class="stack">
+    <section class="card">
+      <h2>Автомобили клиента</h2>
+      {% if client.cars %}
+        <div class="stack">
+          {% for car in client.cars %}
+            <article class="car-card">
+              <div class="card-head">
+                <div>
+                  <h3>{{ car.state_number }}</h3>
+                  <p class="muted small">{{ car.brand }} {{ car.model }} · пробег {{ car.mileage }} км</p>
+                </div>
+                <span class="badge" data-status="{{ car.status }}">{{ car.status }}</span>
+              </div>
+              <details class="edit-details">
+                <summary>Редактировать автомобиль</summary>
+                <form method="post" action="/clients/{{ client.id }}/cars/{{ car.id }}" class="form-stack">
+                  <div class="form-grid two">
+                    <label class="field"><span>Госномер</span><input type="text" name="state_number" value="{{ car.state_number }}" required></label>
+                    <label class="field"><span>Марка</span><input type="text" name="brand" value="{{ car.brand }}" required></label>
+                    <label class="field"><span>Модель</span><input type="text" name="model" value="{{ car.model }}" required></label>
+                    <label class="field"><span>Пробег, км</span><input type="number" name="mileage" min="0" value="{{ car.mileage }}"></label>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" type="submit">Сохранить автомобиль</button>
+                </form>
+              </details>
+              {% if car.status in ('Зарегистрирован', 'Обслужен') %}
+                <form method="post" action="/clients/{{ client.id }}/cars/{{ car.id }}/retire" class="inline-form section-gap-sm">
+                  <button class="btn btn-danger btn-sm" type="submit">Снять с учёта</button>
+                </form>
+              {% elif car.status == 'Снят с учёта' %}
+                <p class="muted small">Автомобиль снят с учёта; новые заказы по нему недоступны.</p>
+              {% else %}
+                <p class="muted small">Снять автомобиль с учёта можно из состояний «Зарегистрирован» или «Обслужен».</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty">У клиента пока нет автомобилей. Добавьте автомобиль ниже.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Добавить автомобиль</h2>
+      <form method="post" action="/clients/{{ client.id }}/cars" class="form-stack">
+        <div class="form-grid two">
+          <label class="field"><span>Госномер <em>*</em></span><input type="text" name="state_number" required placeholder="А123ВС77"></label>
+          <label class="field"><span>Марка <em>*</em></span><input type="text" name="brand" required placeholder="Lada"></label>
+          <label class="field"><span>Модель <em>*</em></span><input type="text" name="model" required placeholder="Vesta"></label>
+          <label class="field"><span>Пробег, км</span><input type="number" name="mileage" min="0" value="0"></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Добавить автомобиль</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>История обращений</h2>
+      {% if orders %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>№</th><th>Дата</th><th>Автомобиль</th><th>Работы</th><th>Мастер</th><th>Сумма, ₽</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+              {% for o in orders %}
+                <tr>
+                  <td>№{{ o.id }}</td>
+                  <td>{{ o.created_date.strftime('%d.%m.%Y') }}</td>
+                  <td>{{ o.car.state_number }}</td>
+                  <td>{{ o.works|map(attribute='work.title')|join(', ') }}</td>
+                  <td>{{ o.master.full_name if o.master else '—' }}</td>
+                  <td>{{ '%.2f'|format(o.total_amount|float) }}</td>
+                  <td><span class="badge" data-status="{{ o.status }}">{{ o.status }}</span></td>
+                  <td><a class="btn btn-secondary btn-sm" href="/admin/orders/{{ o.id }}">Открыть</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Обращений клиента пока нет.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Данные клиента</h2>
+    <form method="post" action="/clients/{{ client.id }}" class="form-stack">
+      <label class="field">
+        <span>ФИО</span>
+        <input type="text" name="full_name" value="{{ client.user.full_name or '' }}" required>
+      </label>
+      <label class="field">
+        <span>Телефон</span>
+        <input type="tel" name="phone" value="{{ client.user.phone or '' }}" required>
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ client.user.email or '' }}">
+      </label>
+      <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+    </form>
+    <p class="muted small section-gap-sm">Логин учётной записи: {{ client.user.login }}. Пароль клиент может сменить самостоятельно в профиле или восстановить по email.</p>
+  </section>
+</div>
+{% endblock %}

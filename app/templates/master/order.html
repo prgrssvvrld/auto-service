@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Карточка заказа</span>
+    <h1>Заказ №{{ order.id }}</h1>
+    <p class="muted">{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }} · создан {{ order.created_date.strftime('%d.%m.%Y %H:%M') }}</p>
+  </div>
+  <div class="page-actions">
+    <span class="badge badge-lg" data-status="{{ order.status }}">{{ order.status }}</span>
+    <a class="btn btn-secondary" href="/master">← На рабочий стол</a>
+  </div>
+</div>
+
+{% if can_take %}
+  <div class="alert alert-info">
+    Заказ находится в очереди.
+    <form method="post" action="/master/orders/{{ order.id }}/take" class="inline-form">
+      <button class="btn btn-primary btn-sm" type="submit">Взять заказ в работу</button>
+    </form>
+  </div>
+{% endif %}
+
+<div class="grid two-one">
+  <section class="card">
+    <h2>Сведения о заказе</h2>
+    <dl class="detail-grid">
+      <div><dt>Клиент</dt><dd>{{ order.client.user.full_name or '—' }}<br><small class="muted">{{ order.client.user.phone or '—' }}{% if order.client.user.email %} · {{ order.client.user.email }}{% endif %}</small></dd></div>
+      <div><dt>Автомобиль</dt><dd>{{ order.car.state_number }} · {{ order.car.brand }} {{ order.car.model }}<br><small class="muted">пробег {{ order.car.mileage }} км · <span class="badge" data-status="{{ order.car.status }}">{{ order.car.status }}</span></small></dd></div>
+      <div><dt>Мастер</dt><dd>{{ order.master.full_name if order.master else 'Не назначен' }}</dd></div>
+      <div><dt>Плановая дата</dt><dd>{{ order.planned_date.strftime('%d.%m.%Y') if order.planned_date else '—' }}</dd></div>
+      <div><dt>Начало работ</dt><dd>{{ order.started_at.strftime('%d.%m.%Y %H:%M') if order.started_at else '—' }}</dd></div>
+      <div><dt>Окончание работ</dt><dd>{{ order.completed_at.strftime('%d.%m.%Y %H:%M') if order.completed_at else '—' }}</dd></div>
+      <div><dt>Нормативное время</dt><dd>{{ order.normal_time }} мин</dd></div>
+      <div><dt>Фактическое время</dt><dd>{{ order.actual_time ~ ' мин' if order.actual_time else '—' }}</dd></div>
+      <div><dt>Оплата</dt><dd><span class="badge" data-status="{{ 'Оплачен' if order.is_paid else 'Не оплачен' }}">{{ 'Оплачен' if order.is_paid else 'Не оплачен' }}</span></dd></div>
+      {% if order.cancel_reason %}<div><dt>Причина отмены</dt><dd>{{ order.cancel_reason }}</dd></div>{% endif %}
+    </dl>
+    {% include 'partials/order_lines.html' %}
+  </section>
+
+  <div class="stack">
+    {% if next_statuses %}
+      <section class="card">
+        <h2>Ведение статуса</h2>
+        <p class="muted small">Доступные переходы из текущего статуса «{{ order.status }}».</p>
+        <div class="action-list">
+          {% for status in next_statuses %}
+            <form method="post" action="/master/orders/{{ order.id }}/status" class="inline-form">
+              <input type="hidden" name="status" value="{{ status }}">
+              <button class="btn {{ 'btn-primary' if status == 'В работе' else ('btn-secondary' if status == 'Ожидание деталей' else 'btn-success') }} btn-block" type="submit">
+                {% if status == 'В работе' and order.status == 'Ожидание деталей' %}Возобновить работы
+                {% elif status == 'В работе' %}Начать работы
+                {% elif status == 'Ожидание деталей' %}Ожидание деталей
+                {% else %}Работы выполнены{% endif %}
+              </button>
+            </form>
+          {% endfor %}
+        </div>
+        {% if order.status == 'В работе' %}
+          <p class="hint-box">При переходе в «Ожидание деталей» администратор получит запрос на запчасти, а клиент — уведомление о задержке. При «Выполнено» клиент получит уведомление, заказ перейдёт администратору для оплаты и закрытия.</p>
+        {% endif %}
+      </section>
+    {% elif order.status == 'Выполнено' %}
+      <section class="card">
+        <h2>Заказ выполнен</h2>
+        <p class="muted">Работы завершены. Заказ ожидает фиксации оплаты и закрытия администратором.</p>
+        {% if not order.actual_time %}<p class="hint-box">Зафиксируйте фактические работы и запчасти ниже, чтобы администратор мог рассчитать итог.</p>{% endif %}
+      </section>
+    {% elif order.status in ('Закрыт', 'Отменён') %}
+      <section class="card">
+        <h2>Заказ завершён</h2>
+        <p class="muted">Статус «{{ order.status }}» — переходы недоступны.</p>
+      </section>
+    {% endif %}
+
+    {% if can_edit_actual %}
+      <section class="card">
+        <h2>Фактические работы</h2>
+        <p class="muted small">Укажите фактическое время и количество использованных запчастей. Итоговая сумма пересчитается по ценам справочника.</p>
+        <form method="post" action="/master/orders/{{ order.id }}/actual" class="form-stack">
+          <label class="field">
+            <span>Фактическое время, мин <em>*</em></span>
+            <input type="number" name="actual_time" min="1" required value="{{ order.actual_time or order.normal_time }}">
+          </label>
+          <label class="field">
+            <span>Поиск запчасти</span>
+            <input type="search" data-parts-filter placeholder="Артикул или название запчасти" autocomplete="off">
+          </label>
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead><tr><th>Запчасть</th><th>Цена, ₽</th><th>Кол-во</th></tr></thead>
+              <tbody data-parts-list>
+                {% for p in parts %}
+                  <tr data-part-row data-part-search="{{ (p.article ~ ' ' ~ p.title)|lower }}">
+                    <td><span class="mono small">{{ p.article }}</span><br>{{ p.title }}</td>
+                    <td>{{ '%.2f'|format(p.price|float) }}</td>
+                    <td><input class="count-input" type="number" name="part_{{ p.id }}" min="0" max="999" value="{{ part_counts.get(p.id, 0) }}"></td>
+                  </tr>
+                {% endfor %}
+                <tr data-parts-empty hidden><td colspan="3" class="muted">Запчасти не найдены.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button class="btn btn-primary" type="submit">Сохранить фактические работы</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>История статусов</h2>
+      {% if order.history %}
+        <ul class="timeline">
+          {% for h in order.history|sort(attribute='changed_at') %}
+            <li>
+              <span class="timeline-time">{{ h.changed_at.strftime('%d.%m.%Y %H:%M') }}</span>
+              <span>{{ h.old_status or '—' }} → <strong>{{ h.new_status }}</strong></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Записей пока нет.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Панель администратора{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ 'Руководитель' if user.role.name == 'Руководитель' else 'Администратор' }}</span>
+    <h1>Панель управления автосервисом</h1>
+    <p class="muted">Заказы, очередь на распределение и загрузка мастеров на {{ day.strftime('%d.%m.%Y') }}.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="/admin/queue">Очередь на распределение</a>
+    <a class="btn btn-secondary" href="/admin/orders">Все заказы</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><span>Всего заказов</span><strong>{{ total_orders }}</strong></div>
+  <div class="stat-card"><span>В очереди</span><strong>{{ queue_count }}</strong></div>
+  <div class="stat-card"><span>Выполнено, ждёт оплаты</span><strong>{{ counts.get('Выполнено', 0) }}</strong></div>
+  <div class="stat-card"><span>Закрыто</span><strong>{{ counts.get('Закрыт', 0) }}</strong></div>
+</div>
+
+<div class="grid two-one section-gap">
+  <section class="card">
+    <div class="card-head">
+      <h2>Последние заказы</h2>
+      <a class="link" href="/admin/orders">Все заказы →</a>
+    </div>
+    {% if recent_orders %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>№</th><th>Автомобиль</th><th>Клиент</th><th>Мастер</th><th>Сумма, ₽</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+            {% for o in recent_orders %}
+              <tr>
+                <td>№{{ o.id }}</td>
+                <td>{{ o.car.state_number }}<br><small class="muted">{{ o.car.brand }} {{ o.car.model }}</small></td>
+                <td>{{ o.client.user.full_name or '—' }}</td>
+                <td>{{ o.master.full_name if o.master else '—' }}</td>
+                <td>{{ '%.2f'|format(o.total_amount|float) }}</td>
+                <td><span class="badge" data-status="{{ o.status }}">{{ o.status }}</span></td>
+                <td><a class="btn btn-secondary btn-sm" href="/admin/orders/{{ o.id }}">Открыть</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Заказов пока нет. Мастер создаёт первый заказ при осмотре автомобиля.</p>
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>Загрузка мастеров сегодня</h2>
+        <a class="link" href="/schedule/overview">Календарь →</a>
+      </div>
+      {% if masters %}
+        <ul class="load-list">
+          {% for m in masters %}
+            {% set pct = [100, (m.minutes / shift_minutes * 100)|round|int]|min if shift_minutes else 0 %}
+            <li>
+              <div class="load-row">
+                <span>{{ m.user.full_name }}</span>
+                <span class="muted">{{ m.minutes }} / {{ shift_minutes }} мин</span>
+              </div>
+              <div class="bar"><span class="{{ 'bar-warn' if not m.free else '' }}" style="width: {{ pct }}%"></span></div>
+              <small class="badge {{ 'badge-free' if m.free else 'badge-busy' }}">{{ 'Свободен' if m.free else 'Занят' }}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">Активных мастеров нет. Создайте сотрудника с ролью «Мастер» в разделе «Персонал».</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Статусы заказов</h2>
+      <ul class="status-summary">
+        {% for s in statuses %}
+          <li><span class="badge" data-status="{{ s }}">{{ s }}</span><strong>{{ counts.get(s, 0) }}</strong></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if user.role.name == 'Руководитель' %}
+      <section class="card">
+        <h2>Быстрые действия руководителя</h2>
+        <div class="page-actions">
+          <a class="btn btn-secondary" href="/reports">Отчёты</a>
+          <a class="btn btn-secondary" href="/staff">Персонал</a>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

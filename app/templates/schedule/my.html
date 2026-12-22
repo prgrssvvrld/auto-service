@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Моё расписание{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Личное расписание</span>
+    <h1>Расписание на {{ day.strftime('%d.%m.%Y') }}</h1>
+    <p class="muted">Заказы, назначенные на выбранный день, и ваша загрузка относительно смены ({{ shift_minutes }} мин).</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/schedule/my?day={{ prev_day.isoformat() }}">← Предыдущий день</a>
+    <a class="btn btn-ghost" href="/schedule/my?day={{ today.isoformat() }}">Сегодня</a>
+    <a class="btn btn-secondary" href="/schedule/my?day={{ next_day.isoformat() }}">Следующий день →</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="load-summary">
+    <div>
+      <span class="label">Загрузка дня</span>
+      <strong>{{ load }} / {{ shift_minutes }} мин</strong>
+    </div>
+    <div class="load-bar-wrap">
+      <div class="bar tall"><span style="width: {{ percent }}%"></span></div>
+      <small class="muted">Фактическое время выполненных работ и норматив активных заказов</small>
+    </div>
+    <form method="get" action="/schedule/my" class="inline-search compact-form">
+      <label class="field">
+        <span>Другая дата</span>
+        <input type="date" name="day" value="{{ day.isoformat() }}">
+      </label>
+      <button class="btn btn-secondary btn-sm" type="submit">Показать</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">Заказы на день</h2>
+  {% if orders %}
+    <div class="stack">
+      {% for o in orders %}
+        <article class="card order-card">
+          <div class="card-head">
+            <div>
+              <h3>Заказ №{{ o.id }} · {{ o.car.state_number }}</h3>
+              <p class="muted small">{{ o.car.brand }} {{ o.car.model }} · {{ o.works|map(attribute='work.title')|join(', ') }}</p>
+            </div>
+            <span class="badge" data-status="{{ o.status }}">{{ o.status }}</span>
+          </div>
+          <div class="order-brief">
+            <div><span class="label">Нормативное время</span>{{ o.normal_time }} мин</div>
+            <div><span class="label">Фактическое время</span>{{ o.actual_time ~ ' мин' if o.actual_time else '—' }}</div>
+            <div><span class="label">Плановая дата</span>{{ o.planned_date.strftime('%d.%m.%Y') if o.planned_date else day.strftime('%d.%m.%Y') }}</div>
+            <div><span class="label">Начало работ</span>{{ o.started_at.strftime('%H:%M') if o.started_at else '—' }}</div>
+            <div><span class="label">Клиент</span>{{ o.client.user.full_name or '—' }}</div>
+          </div>
+          <div class="card-actions">
+            <a class="btn btn-primary btn-sm" href="/master/orders/{{ o.id }}">Открыть заказ</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <h3>На {{ day.strftime('%d.%m.%Y') }} заказов нет</h3>
+      <p>Заказы появляются в расписании после назначения на вас (из очереди или при создании заказа).</p>
+      <a class="btn btn-secondary" href="/master/queue">Перейти в очередь</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
