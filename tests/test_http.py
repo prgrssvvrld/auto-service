@@ -39,6 +39,12 @@ def test_public_pages_without_help_functionality(client):
     assert "Доступ по ролям" not in login_page.text
     assert "Заблокированный сотрудник не сможет войти" not in login_page.text
     assert "auth-aside" not in login_page.text
+    register_page = client.get("/register")
+    assert "Создать учётную запись" in register_page.text
+    assert "Кто может зарегистрироваться" not in register_page.text
+    assert "Самостоятельная регистрация доступна" not in register_page.text
+    assert "Подсказка." not in register_page.text
+    assert "auth-aside" not in register_page.text
     assert client.get("/static/app.js").status_code == 200
     assert "HELP_TIPS" not in client.get("/static/app.js").text
     assert client.get("/static/style.css").status_code == 200
@@ -503,6 +509,7 @@ def test_staff_management_http(client, db):
     page = client.get("/staff")
     assert page.status_code == 200
     assert "Ирина Соколова" in page.text
+    assert "is_active =" not in page.text
     # Создание
     r = client.post(
         "/staff",
